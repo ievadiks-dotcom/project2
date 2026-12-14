@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Archery">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Archery Trainer</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #111; color: #eee; font-family: system-ui, sans-serif; overscroll-behavior: none; }
+  #app { display: flex; flex-direction: column; height: 100%; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  nav { display: flex; background: #1b1b1b; }
+  nav button { flex: 1; padding: 10px 0; background: none; border: 0; color: #aaa; font-size: 15px; border-bottom: 3px solid transparent; }
+  nav button.on { color: #fff; border-bottom-color: #2ecc40; }
+  main { flex: 1; min-height: 0; position: relative; }
+  .tab { position: absolute; inset: 0; overflow: auto; padding: 10px; }
+  #tab-cam { padding: 0; display: flex; flex-direction: column; background: #000; }
+  .stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  video, canvas { position: absolute; max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
+  #status { padding: 6px 10px; background: #1b1b1b; font-size: 14px; min-height: 30px; }
+  #modelinfo { font-size: 11px; color: #777; padding: 0 10px 4px; background: #1b1b1b; }
+  .bar { display: flex; gap: 6px; padding: 8px; background: #1b1b1b; }
+  .bar button { flex: 1; padding: 14px 0; font-size: 16px; font-weight: 700; border: 0; border-radius: 8px; background: #333; color: #fff; }
+  .bar button.on { background: #2ecc40; color: #000; }
+  #btnStop { background: #b02a2a; }
+  #start { position: absolute; inset: 0; z-index: 5; background: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+  #start button { padding: 16px 28px; font-size: 18px; border-radius: 10px; border: 0; background: #2ecc40; font-weight: 700; }
+  button.act { padding: 10px 12px; margin: 4px 4px 4px 0; border: 0; border-radius: 6px; background: #333; color: #fff; font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid #333; text-align: left; }
+  .ringbtn { min-width: 52px; padding: 6px; border: 0; border-radius: 6px; background: #333; color: #fff; font-weight: 700; }
+  .ringbtn.r1 { background: #2ecc40; color: #000; }
+  .ringbtn.r0 { background: #b02a2a; }
+  input[type=text], input[type=number], select { background: #222; color: #fff; border: 1px solid #444; border-radius: 4px; padding: 6px; }
+  label { line-height: 2.2; }
+  small, .hint { color: #999; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <nav>
+    <button id="nav-cam" class="on">Camera</button>
+    <button id="nav-data">Data</button>
+    <button id="nav-set">Settings</button>
+  </nav>
+  <main>
+    <section id="tab-cam" class="tab">
+      <div class="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+      </div>
+      <div id="status">Press Start</div>
+      <div id="modelinfo"></div>
+      <div class="bar">
+        <button id="btnSet">SET</button>
+        <button id="btnLive">LIVE</button>
+        <button id="btnStop">STOP</button>
+        <button id="btnReplay">REPLAY</button>
+      </div>
+      <div id="start">
+        <h2>Archery Trainer</h2>
+        <p class="hint">Put the phone on a tripod so your whole body is visible, side-on or front-on as in your PC set-up. Everything runs on the phone; no video is sent anywhere.</p>
+        <button id="startBtn">Start camera</button>
+        <div id="startMsg" class="hint"></div>
+      </div>
+    </section>
+
+    <section id="tab-data" class="tab" hidden>
+      <p id="dataInfo"></p>
+      <p class="hint">Tap the last column after you see where the arrow landed: <b>?</b> → <b>10</b> (arrow in the 10-ring) → <b>&lt;10</b> → <b>?</b>. It is saved as column <code>ring10</code> (1 / 0) in the CSV.</p>
+      <table>
+        <thead><tr><th>Profile</th><th>Shot</th><th>Hold s</th><th>Follow s</th><th>Ring</th></tr></thead>
+        <tbody id="shotsBody"></tbody>
+      </table>
+      <h4>Export</h4>
+      <button class="act" id="expShots">Export shots_log.csv</button>
+      <button class="act" id="copyShots">Copy CSV</button>
+      <button class="act" id="expFrames">Export frames CSV</button>
+      <p id="frameInfo" class="hint"></p>
+      <h4>Reference (etalona shot)</h4>
+      <button class="act" id="expRef">Export reference JSON</button>
+      <button class="act" id="impRef">Import reference JSON</button>
+      <input type="file" id="impFile" accept=".json,application/json" hidden>
+      <h4>Other</h4>
+      <button class="act" id="fullscreen">Fullscreen</button>
+      <button class="act" id="clearData">Delete logged data</button>
+    </section>
+
+    <section id="tab-set" class="tab" hidden>
+      <form id="settingsForm" onsubmit="return false"></form>
+    </section>
+  </main>
+</div>
+<div id="errbox" style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#b02a2a;color:#fff;padding:10px;font-size:13px;display:none"></div>
+<script>
+  window.addEventListener("error", function (e) { var b = document.getElementById("errbox"); b.style.display = "block"; b.textContent += "Error: " + (e.message || "script failed to load: " + (e.target && (e.target.src || e.target.href))) + " | "; }, true);
+  window.addEventListener("unhandledrejection", function (e) { var b = document.getElementById("errbox"); b.style.display = "block"; b.textContent += "Error: " + (e.reason && e.reason.message || e.reason) + " | "; });
+  setTimeout(function () { if (!window.__appOk) { var b = document.getElementById("errbox"); b.style.display = "block"; b.textContent += "app.js / core.js did not load - check that these files were uploaded next to index.html. "; } }, 3000);
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
