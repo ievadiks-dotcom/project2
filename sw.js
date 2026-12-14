@@ -1,9 +1,9 @@
 // Servisa darbinieks: kešo lietotni un modeli, lai strādātu bez interneta (pēc pirmās ielādes).
-const CACHE = "archery-v3";
+const CACHE = "archery-v4";
 const CORE = ["./", "./index.html", "./app.js", "./core.js", "./manifest.webmanifest",
-  "./lib/mediapipe_vision.js", "./lib/wasm/vision_wasm_internal.js", "./lib/wasm/vision_wasm_internal.wasm",
-  "./lib/wasm/vision_wasm_module_internal.js", "./lib/wasm/vision_wasm_module_internal.wasm",
-  "./icons/icon-192.png", "./icons/icon-512.png"];
+  "./mediapipe_vision.js", "./vision_wasm_internal.js", "./vision_wasm_internal.wasm",
+  "./vision_wasm_module_internal.js", "./vision_wasm_module_internal.wasm",
+  "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

@@ -142,8 +142,8 @@ let landmarker = null, stream = null, wakeLock = null;
 async function setStatus(t) { $("status").textContent = t; }
 
 async function loadLandmarker() {
-  const { PoseLandmarker, FilesetResolver } = await import("./lib/mediapipe_vision.js");
-  const fileset = await FilesetResolver.forVisionTasks("./lib/wasm");
+  const { PoseLandmarker, FilesetResolver } = await import("./mediapipe_vision.js");
+  const fileset = await FilesetResolver.forVisionTasks(".");
   const name = `pose_landmarker_${settings.model}.task`;
   const urls = [`./models/${name}`,
     `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${settings.model}/float16/latest/${name}`];
